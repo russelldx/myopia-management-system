@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swpu.myopia_management.mapper.EyeglassRecordMapper">
+
+    <!-- 查询患者配镜记录列表 -->
+    <select id="selectRecordsByPatientId" resultType="com.swpu.myopia_management.model.entity.EyeglassRecord">
+        SELECT *
+        FROM eyeglass_record
+        WHERE patient_id = #{patientId}
+        ORDER BY prescription_date DESC
+    </select>
+
+    <!-- 根据配镜记录ID查询完整信息（包含处方） -->
+    <select id="selectRecordWithPrescriptions" resultType="com.swpu.myopia_management.model.entity.EyeglassRecord">
+        SELECT r.*,
+               p.id as prescription_id,
+               p.eye_side,
+               p.sphere,
+               p.cylinder,
+               p.axis,
+               p.visual_acuity,
+               p.addition
+        FROM eyeglass_record r
+                 LEFT JOIN eyeglass_prescription p ON r.id = p.eyeglass_record_id AND p.deleted = 0
+        WHERE r.id = #{recordId}
+        ORDER BY p.eye_side
+    </select>
+
+    <!-- 批量插入配镜记录 -->
+    <insert id="insertBatchRecords" parameterType="java.util.List">
+        INSERT INTO eyeglass_record (
+            id, patient_id, institution_id, prescription_date,
+            product_name, frame_model, lens_model, lens_type,
+            quantity, total_price, remarks,
+            created_at, updated_at
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+                #{item.id}, #{item.patientId}, #{item.institutionId},
+                #{item.prescriptionDate}, #{item.productName}, #{item.frameModel},
+                #{item.lensModel}, #{item.lensType},
+                #{item.quantity}, #{item.totalPrice}, #{item.remarks},
+                #{item.createdAt}, #{item.updatedAt}
+            )
+        </foreach>
+    </insert>
+
+</mapper>

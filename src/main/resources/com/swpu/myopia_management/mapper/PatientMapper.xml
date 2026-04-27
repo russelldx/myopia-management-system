@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swpu.myopia_management.mapper.PatientMapper">
+
+    <select id="getAdmittedPatientIds" resultType="string">
+        SELECT DISTINCT p.id
+        FROM patient p
+        INNER JOIN appointment_schedule ap ON p.id = ap.patient_id
+        WHERE ap.status = 2
+        <if test="patientName != null and patientName != ''">
+            AND p.name LIKE CONCAT('%', #{patientName}, '%')
+        </if>
+        <if test="phone != null and phone != ''">
+            AND p.phone LIKE CONCAT('%', #{phone}, '%')
+        </if>
+        <if test="startDate != null">
+            AND ap.created_at >= #{startDate}
+        </if>
+        <if test="endDate != null">
+            AND ap.created_at &lt;= #{endDate}
+        </if>
+        ORDER BY ap.created_at DESC
+    </select>
+
+    <select id="selectByIdsPage" resultType="com.swpu.myopia_management.model.entity.Patient">
+        SELECT *
+        FROM patient
+        WHERE id IN
+        <foreach collection="patientIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        ORDER BY FIELD(id, 
+        <foreach collection="patientIds" item="id" separator=",">
+            #{id}
+        </foreach>
+        )
+    </select>
+
+    <resultMap id="PatientVOResultMap" type="com.swpu.myopia_management.model.vo.PatientVO">
+        <!-- 患者基本信息 -->
+        <id column="patient_id" property="id"/>
+        <result column="name" property="name"/>
+        <result column="gender" property="gender"/>
+        <result column="birth_date" property="birthDate"/>
+        <result column="phone" property="phone"/>
+        <result column="school_id" property="schoolId"/>
+        <result column="grade" property="grade"/>
+        <result column="class_name" property="className"/>
+        <result column="patient_created_at" property="createdAt"/>
+        <result column="patient_updated_at" property="updatedAt"/>
+        
+        <!-- 预约信息 -->
+        <result column="appointment_id" property="appointmentId"/>
+        <result column="schedule_date" property="scheduleDate"/>
+        <result column="time_slot" property="timeSlot"/>
+        <result column="appointment_type" property="appointmentType"/>
+        <result column="appointment_type_desc" property="appointmentTypeDesc"/>
+        <result column="is_first_visit" property="isFirstVisit"/>
+        <result column="institution_name" property="institutionName"/>
+        <result column="institution_id" property="institutionId"/>
+        <result column="status" property="status"/>
+        <result column="appointment_created_at" property="appointmentCreatedAt"/>
+    </resultMap>
+
+    <select id="selectPatientWithAppointmentPage" resultMap="PatientVOResultMap">
+        SELECT
+        p.id as patient_id,
+        p.name,
+        p.gender,
+        p.birth_date,
+        p.id_card
+        <if test="query.phone != null and query.phone != ''">
+            , pa.phone
+        </if>
+        , p.school_id,
+        p.grade,
+        p.class_name,
+        p.created_at as patient_created_at,
+        p.updated_at as patient_updated_at,
+        p.is_glasses,
+        a.id as appointment_id,
+        a.schedule_date,
+        a.time_slot,
+        a.appointment_type,
+        CASE
+        WHEN a.appointment_type = 1 THEN '常规检查'
+        WHEN a.appointment_type = 2 THEN '视功能训练'
+        ELSE '未知'
+        END as appointment_type_desc,
+        a.is_first_visit,
+        i.name as institution_name,
+        a.institution_id,
+        a.status,
+        a.created_at as appointment_created_at
+        FROM patient p
+        JOIN (
+            SELECT 
+                as1.patient_id,
+                as1.id,
+                as1.schedule_date,
+                as1.time_slot,
+                as1.appointment_type,
+                as1.is_first_visit,
+                as1.institution_id,
+                as1.status,
+                as1.created_at
+            FROM appointment_schedule as1
+            WHERE as1.institution_id = #{query.hospitalId}
+            <if test="query.visitStatus != -1">
+                AND as1.status = #{query.visitStatus}
+            </if>
+            <if test="query.startDate != null">
+                AND as1.schedule_date &gt;= #{query.startDate}
+            </if>
+            <if test="query.endDate != null">
+                AND as1.schedule_date &lt;= #{query.endDate}
+            </if>
+            AND as1.status NOT IN (-1, 2, 3)
+            AND as1.created_at = (
+                SELECT MAX(as2.created_at)
+                FROM appointment_schedule as2
+                WHERE as2.patient_id = as1.patient_id
+                AND as2.institution_id = #{query.hospitalId}
+                AND as2.status NOT IN (-1, 2, 3)
+                <if test="query.visitStatus != -1">
+                    AND as2.status = #{query.visitStatus}
+                </if>
+                <if test="query.startDate != null">
+                    AND as2.schedule_date &gt;= #{query.startDate}
+                </if>
+                <if test="query.endDate != null">
+                    AND as2.schedule_date &lt;= #{query.endDate}
+                </if>
+            )
+        ) a ON p.id = a.patient_id
+        LEFT JOIN institution i ON a.institution_id = i.id
+        <if test="query.phone != null and query.phone != ''">
+            JOIN parent pa ON p.parent_id = pa.id
+        </if>
+        <where>
+            <!-- 过滤掉已过期 (status=3)、已就诊 (status=2) 和已取消 (status=-1) 的患者 -->
+            AND a.status NOT IN (-1, 2, 3)
+            <if test="query.patientName != null and query.patientName != ''">
+                AND p.name LIKE CONCAT('%', #{query.patientName}, '%')
+            </if>
+            <if test="query.phone != null and query.phone != ''">
+                AND pa.phone LIKE CONCAT('%', #{query.phone}, '%')
+            </if>
+            <if test="query.idCard != null and query.idCard != ''">
+                AND p.id_card LIKE CONCAT('%', #{query.idCard}, '%')
+            </if>
+            <if test="query.visitType != null and query.visitType != 0">
+                <if test="query.visitType == 1">
+                    AND a.is_first_visit = 1
+                    AND a.appointment_type = 1
+                </if>
+                <if test="query.visitType == 2">
+                    AND a.is_first_visit = 0
+                    AND a.appointment_type = 1
+                </if>
+                <if test="query.visitType == 3">
+                    AND a.is_first_visit = 0
+                    AND a.appointment_type = 2
+                </if>
+            </if>
+            <if test="query.schoolId != null and query.schoolId != ''">
+                AND p.school_id = #{query.schoolId}
+            </if>
+            <if test="query.researchGroupIds != null and query.researchGroupIds.size() > 0">
+                AND EXISTS (
+                    SELECT 1 FROM patient_research_group prg
+                    WHERE prg.patient_id = p.id
+                    AND prg.research_group_id IN
+                    <foreach collection="query.researchGroupIds" item="groupId" open="(" separator="," close=")">
+                        #{groupId}
+                    </foreach>
+                )
+            </if>
+        </where>
+        ORDER BY a.time_slot
+    </select>
+
+</mapper>

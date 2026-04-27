@@ -1,0 +1,224 @@
+
+# Actuator健康检查配置
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+  health:
+    defaults:
+      enabled: true
+
+# 日志配置
+logging:
+  level:
+    root: INFO
+    com.swpu.myopia_management: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+  file:
+    name: logs/myopia_management.log
+
+spring:
+  profiles:
+    active: default
+  # 数据源配置
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:myopia_management}?characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:your-password}
+    hikari:
+      maximum-pool-size: 50
+      minimum-idle: 10
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+  # Redis配置
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:your-password}
+      database: 10
+      timeout: 10000
+      connect-timeout: 2000
+      lettuce:
+        pool:
+          max-active: 100
+          max-idle: 100
+          min-idle: 5
+          max-wait: -1
+        shutdown-timeout: 100ms
+  servlet:
+    multipart:
+      # 单个文件最大大小
+      max-file-size: 5MB
+      # 总请求最大大小（支持10张图片）
+      max-request-size: 50MB
+      enabled: true
+  mvc:
+    # 更改路径匹配策略
+    pathmatch:
+      matching-strategy: ant_path_matcher
+  jackson:
+    # 日期格式
+    date-format: yyyy-MM-dd HH:mm:ss
+    # 时区
+    time-zone: GMT+8
+    # 禁用时间戳格式
+    serialization:
+      write-dates-as-timestamps: false
+
+
+mybatis-plus:
+  configuration:
+    # 开启驼峰命名映射
+    map-underscore-to-camel-case: true
+    # 开启日志打印(输出到控制台)
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      id-type: assign_id
+      logic-delete-field: isDeleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+  mapper-locations: classpath*:/com/swpu/myopia_management/mapper/**/*.xml
+  type-aliases-package: com.swpu.myopia_management.model.entity
+
+sa-token:
+  # token名称 (同时也是cookie名称)
+  token-name: Authorization
+  # token有效期，单位s 默认30天, -1代表永不过期
+  timeout: 2592000
+  # token 临时有效期 (指定时间内无操作就视为 token 过期) 单位：秒
+  # 设置为 -1 禁用活跃超时，仅依赖 token 有效期，避免 WebSocket 连接时 Session 失效
+  active-timeout: -1
+  # 是否允许同一账号并发登录 (为true时允许一起登录, 为false时新登录挤掉旧登录)
+  is-concurrent: true
+  # 在多人登录同一账号时，是否共用一个token (为true时所有登录共用一个token, 为false时每次登录新建一个token)
+  is-share: true
+  # token风格
+  token-style: jwt
+  # 是否输出操作日志
+  is-log: false
+  jwt-secret-key: ${JWT_SECRET_KEY:your-jwt-secret-key-at-least-32-chars}
+  # TokenSession 配置（用于缓存用户信息）
+  # TokenSession 活跃超时时间（秒），-1 表示跟随 token 有效期
+  # 单机部署环境下，使用 TokenSession 可大幅减少 Redis 查询
+  token-session-active-timeout: -1
+
+# swagger 访问路径： http://ip:port/doc.html
+# springdoc-openapi项目配置
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: alpha
+  api-docs:
+    path: /v3/api-docs
+  group-configs:
+    - group: 'default'
+      paths-to-match: '/**'
+      packages-to-scan: com.swpu.myopia_management.controller
+knife4j:
+  # 开启增强模式
+  enable: true
+  # 开启生产环境屏蔽
+  production: false
+  setting:
+    language: zh_cn
+
+# 短信配置
+sms:
+  # 阿里云AccessKeyId
+  access-key-id: ${SMS_ACCESS_KEY_ID:your-access-key-id}
+  # 阿里云AccessKeySecret
+  access-key-secret: ${SMS_ACCESS_KEY_SECRET:your-access-key-secret}
+  # 短信签名
+  sign-name: ${SMS_SIGN_NAME:your-sign-name}
+  # 短信模板Code
+  template-code: ${SMS_TEMPLATE_CODE:your-template-code}
+  # 地域ID
+  region-id: ${SMS_REGION_ID:cn-hangzhou}
+
+# 文件存储配置
+dromara:
+  x-file-storage:
+    default-platform: aliyun-oss-1 #默认使用的存储平台
+    thumbnail-suffix: ".png" #缩略图后缀，例如【.min.jpg】【.png】
+    aliyun-oss:
+      - platform: aliyun-oss-1 # 存储平台标识
+        enable-storage: true  # 启用存储
+        access-key: ${OSS_ACCESS_KEY:your-oss-access-key}
+        secret-key: ${OSS_SECRET_KEY:your-oss-secret-key}
+        end-point: ${OSS_END_POINT:oss-cn-hangzhou.aliyuncs.com}
+        bucket-name: ${OSS_BUCKET_NAME:your-bucket-name}
+        domain: ${OSS_DOMAIN:https://your-bucket.oss-cn-hangzhou.aliyuncs.com/} # 访问域名，注意"/"结尾，例如：https://abc.oss-cn-shanghai.aliyuncs.com/
+        base-path: image/ # 基础路径
+
+
+# 用户每月剩余取消预约次数限制
+system:
+  user:
+    cancel: 8
+
+
+
+# 微信配置
+wechat:
+  # 微信小程序AppID
+  app-id: ${WECHAT_APP_ID:your-wechat-app-id}
+  # 微信小程序AppSecret
+  app-secret: ${WECHAT_APP_SECRET:your-wechat-app-secret}
+  # 微信API基础URL
+  api-url: "https://api.weixin.qq.com/sns/jscode2session"
+  # 通用模板消息ID（进组通知、管理员群发均使用此模板，需在微信公众平台配置）
+  template-id: ${WECHAT_TEMPLATE_ID:your-template-id}
+  # 预约成功通知专用模板ID（需在微信公众平台配置）
+  reservation-template-id: ${WECHAT_RESERVATION_TEMPLATE_ID:your-reservation-template-id}
+  # 消息跳转链接（点击模板消息跳转的H5页面地址）
+  message-jump-url: ${WECHAT_MESSAGE_JUMP_URL:http://localhost:5174/}
+  # 是否启用微信服务号推送
+  enable-official-push: ${WECHAT_ENABLE_OFFICIAL_PUSH:false}
+# 定时任务线程池配置
+scheduled:
+  pool:
+    # 线程池大小
+    size: 5
+    # 线程名称前缀
+    thread-name-prefix: scheduled-task-
+    # 等待任务完成后再关闭线程池
+    wait-for-tasks-to-complete-on-shutdown: true
+    # 等待时间（秒），超时则强制关闭
+    await-termination-seconds: 60
+
+# 异步任务线程池配置
+async:
+  pool:
+    # 核心线程数
+    core-pool-size: 4
+    # 最大线程数
+    max-pool-size: 10
+    # 队列容量
+    queue-capacity: 100
+    # 线程名称前缀
+    thread-name-prefix: notify-async-
+    # 空闲线程存活时间（秒）
+    keep-alive-seconds: 60
+    # 等待任务完成后再关闭线程池
+    wait-for-tasks-to-complete-on-shutdown: true
+    # 等待时间（秒），超时则强制关闭
+    await-termination-seconds: 60
+
+# JSON 文件存储路径配置
+json:
+  storage:
+    path: src/main/resources/data/system
+

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swpu.myopia_management.mapper.VoucherMapper">
+
+    <select id="getVoucherByAppointmentId" resultType="com.swpu.myopia_management.model.vo.VoucherUsagelVO"
+            parameterType="java.lang.String">
+        SELECT v.institution_name, v.name, v.type, v.description, v.usage_rules
+        FROM user_voucher uv
+                 JOIN voucher v ON v.id = uv.voucher_id
+        WHERE uv.order_number = #{appointmentId}
+    </select>
+</mapper>

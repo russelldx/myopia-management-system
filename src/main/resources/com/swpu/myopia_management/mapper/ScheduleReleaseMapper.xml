@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swpu.myopia_management.mapper.ScheduleReleaseMapper">
+
+    <select id="getReservableNumbers" resultType="com.swpu.myopia_management.model.entity.ScheduleRelease"
+            parameterType="com.swpu.myopia_management.model.dto.ReservableNumberRequestDTO">
+        select * from schedule_release
+        where institution_id = #{institutionId}
+        and release_date = #{date}
+        and is_active = 1
+        <if test="timeSlot != null">
+            and time_slot = #{timeSlot}
+        </if>
+        ORDER BY time_slot;
+    </select>
+</mapper>

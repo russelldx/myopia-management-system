@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swpu.myopia_management.mapper.TreatmentPlanMapper">
+
+    <select id="countIntervention" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM treatment_plan t
+                 JOIN appointment_schedule a ON a.id = t.appointment_schedule_id
+        WHERE a.institution_id = #{hospitalId}
+          AND t.plan_date BETWEEN #{startTime} AND #{endTime}
+    </select>
+</mapper>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swpu.myopia_management.mapper.PatientResearchGroupMapper">
+
+    <!-- 根据患者ID查询研究分组ID列表 -->
+    <select id="selectResearchGroupIdsByPatientId" resultType="string">
+        SELECT research_group_id
+        FROM patient_research_group
+        WHERE patient_id = #{patientId}
+        ORDER BY created_at ASC
+    </select>
+
+    <!-- 根据研究分组ID查询患者ID列表 -->
+    <select id="selectPatientIdsByResearchGroupId" resultType="string">
+        SELECT patient_id
+        FROM patient_research_group
+        WHERE research_group_id = #{researchGroupId}
+    </select>
+
+    <!-- 查询所有已分组的患者ID列表（去重） -->
+    <select id="selectAllGroupedPatientIds" resultType="string">
+        SELECT DISTINCT patient_id
+        FROM patient_research_group
+    </select>
+
+</mapper>

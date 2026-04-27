@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swpu.myopia_management.mapper.AppointmentScheduleMapper">
+
+    <insert id="create">
+        insert into appointment_schedule
+            (id, patient_id, schedule_date, appointment_type, time_slot, is_first_visit,
+                                          institution_id, status, release_id)
+        values (#{id}, #{patientId}, #{scheduleDate}, #{appointmentType}, #{timeSlot}, #{isFirstVisit}, #{institutionId},
+                #{status}, #{releaseId});
+    </insert>
+
+    <!-- 统计医院优惠券使用次数，支持时间范围查询 -->
+    <select id="getVoucherUsageCountByDateRange" resultType="com.swpu.myopia_management.model.vo.VoucherUsageCountVO">
+        SELECT COALESCE(SUM(IF(appointment_type = 1, 1, 0)), 0) AS checkVoucherUsageCount,
+               COALESCE(SUM(IF(appointment_type = 2, 1, 0)), 0) AS trainVoucherUsageCount
+        FROM appointment_schedule
+        WHERE institution_id = #{institutionId}
+        <if test="startDate != null">
+            AND DATE(created_at) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null">
+            AND DATE(created_at) &lt;= #{endDate}
+        </if>
+    </select>
+</mapper>
